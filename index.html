@@ -4,44 +4,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>11 Degree - Product Sheet Generator</title>
+    <title>11 Degree Product Manager</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="container">
+<header class="app-header">
+    <h1>Product Manager</h1>
+    <p>Product checking sheets, inventory and STR management</p>
+</header>
 
-    <header class="main-header">
-        <h1>Product Sheet Generator</h1>
-        <p>Import your Candela CSV and create printable product checking sheets.</p>
-    </header>
+<main class="container">
 
-    <section class="panel">
-        <h2>Title</h2>
-        <label for="shopName"></label>
-        <input type="text" id="shopName" value="11 Degree">
+    <section class="panel category-panel">
+        <h2>1. Select Product Category</h2>
+        <p class="hint">Choose Boys, Men or Girls. The website will load the latest CSV from your connected folder.</p>
+        <div class="category-buttons">
+            <button type="button" class="category-btn active" data-category="boys">Boys</button>
+            <button type="button" class="category-btn" data-category="men">Men</button>
+            <button type="button" class="category-btn" data-category="girls">Girls</button>
+        </div>
+        <div class="toolbar folder-toolbar">
+            <button type="button" id="connectFolderBtn" class="primary-btn">Connect / Change CSV Folder</button>
+            <button type="button" id="refreshCategoryBtn" class="secondary-btn">Refresh Latest CSV</button>
+        </div>
+        <p id="folderStatus" class="message">CSV folder is not connected. Connect the folder containing Boy.CSV, Men.CSV and Girl.CSV.</p>
+        <p id="activeCategoryLabel" class="active-category-label">Current category: Boys</p>
     </section>
 
     <section class="panel">
-        <h2>Import Products</h2>
-        <p class="help-text">Upload your CSV file exported from Candela.</p>
+        <h2>2. Manual CSV Import (Optional)</h2>
+        <p class="hint">Use this only if you want to temporarily load a CSV manually instead of reading it from the connected folder.</p>
         <input type="file" id="csvFile" accept=".csv">
+        <p id="importMessage" class="message"></p>
+    </section>
 
-        <div class="button-row">
-            <button id="convertBtn" class="primary-btn">Import CSV</button>
+    <section class="panel">
+        <div class="section-heading">
+            <h2>3. Product List</h2>
+            <span id="productCount">0 products</span>
         </div>
 
-        <p id="statusMessage" class="status-message"></p>
-    </section>
+        <div class="toolbar">
+            <button id="sortPriceBtn" class="secondary-btn">
+                Sort by Discount Price
+            </button>
 
-    <section id="productsSection" class="panel hidden">
-        <div class="section-heading">
-            <div>
-                <h2>Imported Products</h2>
-                <p id="productCount">0 products</p>
-            </div>
-            <button id="showPrintPreviewBtn" class="primary-btn">
-                Customize Print Sheet
+            <button id="sortBarcodeBtn" class="primary-btn">
+                Sort by Barcode (Ascending)
             </button>
         </div>
 
@@ -50,178 +60,210 @@
                 <thead>
                     <tr>
                         <th>Barcode</th>
-                        <th>Item Name</th>
+                        <th>Product Name</th>
                         <th>Cost Price</th>
                         <th>Retail Price</th>
                         <th>Price After Discount</th>
                     </tr>
                 </thead>
-                <tbody id="productTableBody"></tbody>
+                <tbody id="productTableBody">
+                    <tr>
+                        <td colspan="5">Import a CSV file to begin.</td>
+                    </tr>
+                </tbody>
             </table>
         </div>
     </section>
 
-    <section id="printCustomizationSection" class="panel hidden">
+    <section class="panel" id="customizationSection">
+        <h2>4. Print Customization</h2>
 
-        <div class="section-heading">
-            <div>
-                <h2>Print Customization</h2>
-                <p>Select the columns you want to print.</p>
-            </div>
-            <button id="backBtn" class="secondary-btn">Back to Products</button>
-        </div>
-
-        <div class="selection-area str-mode-area">
-            <h3>Working Mode</h3>
-
-            <label class="checkbox-option str-mode-option">
-                <input type="checkbox" id="strModeCheckbox">
-                Enable STR Mode
+        <div class="option-group">
+            <label>
+                <input type="checkbox" id="showCostPrice">
+                Cost Price
             </label>
 
-            <p class="help-text">
-                Enable this when preparing an STR transfer. A dedicated
-                editable STR Quantity column will appear in your preview.
-            </p>
+            <label>
+                <input type="checkbox" id="showRetailPrice" checked>
+                Retail Price
+            </label>
 
-            <div id="strModeActions" class="str-mode-actions hidden">
-                <button id="generateStrTxtBtn" class="primary-btn">
-                    Generate STR TXT
-                </button>
-                <span class="help-text">
-                    Exports only products with a quantity entered.
-                </span>
-            </div>
+            <label>
+                <input type="checkbox" id="showDiscountPrice" checked>
+                Price After Discount
+            </label>
         </div>
 
-        <div class="selection-area">
-            <h3>Price Columns</h3>
+        <div class="toolbar">
+            <button id="selectAllPricesBtn" class="secondary-btn">
+                Select All Prices
+            </button>
 
-            <div class="checkbox-list">
-                <label class="checkbox-option">
-                    <input type="checkbox" id="costPriceCheckbox">
-                    Cost Price
-                </label>
-
-                <label class="checkbox-option">
-                    <input type="checkbox" id="retailPriceCheckbox" checked>
-                    Retail Price
-                </label>
-
-                <label class="checkbox-option">
-                    <input type="checkbox" id="discountPriceCheckbox" checked>
-                    Price After Discount
-                </label>
-            </div>
-
-            <div class="button-row">
-                <button id="selectAllPricesBtn" class="secondary-btn">
-                    Select All Prices
-                </button>
-                <button id="deselectAllPricesBtn" class="secondary-btn">
-                    Deselect All Prices
-                </button>
-            </div>
+            <button id="deselectAllPricesBtn" class="secondary-btn">
+                Deselect All Prices
+            </button>
         </div>
 
-        <div class="selection-area">
-            <h3>Custom Blank Columns</h3>
-            <p class="help-text">
-                Add your own columns. You can rename them and enter information
-                directly into the cells in the preview.
-            </p>
+        <hr>
 
-            <div class="custom-column-input">
-                <input
-                    type="text"
-                    id="customColumnName"
-                    placeholder="Enter column heading"
-                >
-                <button id="addCustomColumnBtn" class="primary-btn">
-                    Add Column
-                </button>
-            </div>
+        <h3>Custom Blank Columns</h3>
 
-            <div id="customColumnsList" class="custom-columns-list"></div>
+        <div class="toolbar">
+            <input
+                type="text"
+                id="customColumnName"
+                placeholder="Enter column name"
+            >
+            <button id="addCustomColumnBtn" class="primary-btn">
+                Add Column
+            </button>
         </div>
 
-        <div class="selected-count">
-            Selected columns: <strong id="selectedColumnCount">4</strong>
+        <div id="customColumnsList"></div>
+
+        <hr>
+
+        <h3>STR Mode</h3>
+
+        <label class="str-toggle">
+            <input type="checkbox" id="strModeCheckbox">
+            Enable STR Quantity Column
+        </label>
+
+        <div id="strModeActions" class="toolbar hidden">
+            <button id="generateStrTxtBtn" class="secondary-btn">
+                Generate STR TXT
+            </button>
+
+            <button id="showStrSummaryBtn" class="primary-btn">
+                Preview STR Value Summary
+            </button>
         </div>
 
-        <div class="button-row">
-            <button id="previewPdfBtn" class="secondary-btn">
+        <hr>
+
+        <div class="toolbar">
+            <button id="refreshPreviewBtn" class="primary-btn">
                 Refresh Preview
             </button>
 
-            <button id="showFilledEntriesBtn" class="secondary-btn">
+            <button id="previewFilledBtn" class="secondary-btn">
                 Preview Saved Entries
             </button>
 
-            <button id="createPdfBtn" class="primary-btn">
-                Create PDF
+            <button id="createPdfBtn" class="success-btn">
+                Create Full Sheet PDF
             </button>
 
-            <button id="printBtn" class="primary-btn">
+            <button id="printFullSheetBtn" class="success-btn">
                 Print Full Sheet
             </button>
         </div>
-
-        <div class="preview-heading">
-            <h3>Full Product Sheet Preview</h3>
-            <p class="help-text">
-                Click inside any custom column cell to enter or edit information.
-                In STR Mode, you can also enter quantities in the STR Quantity column.
-                Your entries save automatically.
-            </p>
-        </div>
-
-        <div id="printPagesContainer" class="print-pages-container"></div>
-
     </section>
 
-    <section id="filledEntriesSection" class="panel hidden">
+    <section class="panel" id="fullPreviewSection">
+        <h2>5. Full Product Preview</h2>
+        <p class="hint">
+            You can edit custom columns and STR quantities directly in the preview.
+            Changes are saved automatically.
+        </p>
 
-        <div class="section-heading">
-            <div>
-                <h2>Saved Entries Preview</h2>
-                <p id="filledEntriesCount">0 products with entered information</p>
-            </div>
+        <div id="printPagesContainer"></div>
+    </section>
+
+    <section class="panel hidden" id="filledPreviewSection">
+        <h2>6. Saved Entries Preview</h2>
+
+        <div class="toolbar">
+            <button id="createFilledPdfBtn" class="success-btn">
+                Create Saved Entries PDF
+            </button>
+
+            <button id="printFilledBtn" class="success-btn">
+                Print Saved Entries
+            </button>
 
             <button id="backToCustomizationBtn" class="secondary-btn">
                 Back to Customization
             </button>
         </div>
 
-        <p class="help-text">
-            Only products with information entered in at least one custom
-            column or the STR Quantity column (when STR Mode is enabled)
-            are displayed here.
-        </p>
-
-        <div class="button-row">
-            <button id="refreshFilledEntriesBtn" class="secondary-btn">
-                Refresh Saved Entries
-            </button>
-
-            <button id="createFilledPdfBtn" class="primary-btn">
-                Create Saved Entries PDF
-            </button>
-
-            <button id="printFilledEntriesBtn" class="primary-btn">
-                Print Saved Entries
-            </button>
-        </div>
-
-        <div class="preview-heading">
-            <h3>Filtered Product Preview</h3>
-        </div>
-
-        <div id="filledEntriesPagesContainer" class="print-pages-container"></div>
-
+        <div id="filledPagesContainer"></div>
     </section>
 
-</div>
+    <section class="panel hidden" id="strSummarySection">
+        <h2>7. STR Value Summary</h2>
+
+        <p class="str-summary-note">
+            Total STR value is calculated using:
+            <strong>STR Quantity × Price After Discount</strong>
+        </p>
+
+        <div class="str-summary-stats">
+            <div class="str-summary-card">
+                <span>Total STR Pieces</span>
+                <strong id="strTotalPieces">0</strong>
+            </div>
+
+            <div class="str-summary-card">
+                <span>Total STR Value</span>
+                <strong id="strTotalValue">Rs. 0.00</strong>
+            </div>
+
+            <div class="str-summary-card">
+                <span>Products Included</span>
+                <strong id="strProductCount">0</strong>
+            </div>
+        </div>
+
+        <p id="strSummaryMessage" class="message"></p>
+
+        <div class="table-wrapper">
+            <table class="str-summary-table">
+                <thead>
+                    <tr>
+                        <th>Barcode</th>
+                        <th>Product Name</th>
+                        <th>STR Quantity</th>
+                        <th>Price After Discount</th>
+                        <th>Total Value</th>
+                    </tr>
+                </thead>
+
+                <tbody id="strSummaryTableBody">
+                    <tr>
+                        <td colspan="5">No STR quantities entered.</td>
+                    </tr>
+                </tbody>
+
+                <tfoot>
+                    <tr>
+                        <th colspan="2">TOTAL</th>
+                        <th id="strTableTotalPieces">0</th>
+                        <th></th>
+                        <th id="strTableTotalValue">Rs. 0.00</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="toolbar">
+            <button id="refreshStrSummaryBtn" class="primary-btn">
+                Refresh Summary
+            </button>
+
+            <button id="backToCustomizationFromStrBtn" class="secondary-btn">
+                Back to Customization
+            </button>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    <p>11 Degree Product Manager</p>
+</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
