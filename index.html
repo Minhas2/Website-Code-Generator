@@ -10,7 +10,7 @@
 <body>
 
 <header class="app-header">
-    <h1>Product Manager</h1>
+    <h1>11 Degree Product Manager</h1>
     <p>Product checking sheets, inventory and STR management</p>
 </header>
 
@@ -46,13 +46,8 @@
         </div>
 
         <div class="toolbar">
-            <button id="sortPriceBtn" class="secondary-btn">
-                Sort by Discount Price
-            </button>
-
-            <button id="sortBarcodeBtn" class="primary-btn">
-                Sort by Barcode (Ascending)
-            </button>
+            <button id="sortPriceBtn" class="secondary-btn">Sort by Discount Price</button>
+            <button id="sortBarcodeBtn" class="primary-btn">Sort by Barcode (Ascending)</button>
         </div>
 
         <div class="table-wrapper">
@@ -67,9 +62,7 @@
                     </tr>
                 </thead>
                 <tbody id="productTableBody">
-                    <tr>
-                        <td colspan="5">Import a CSV file to begin.</td>
-                    </tr>
+                    <tr><td colspan="5">Import a CSV file to begin.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -79,122 +72,70 @@
         <h2>4. Print Customization</h2>
 
         <div class="option-group">
-            <label>
-                <input type="checkbox" id="showCostPrice">
-                Cost Price
-            </label>
-
-            <label>
-                <input type="checkbox" id="showRetailPrice" checked>
-                Retail Price
-            </label>
-
-            <label>
-                <input type="checkbox" id="showDiscountPrice" checked>
-                Price After Discount
-            </label>
+            <label><input type="checkbox" id="showCostPrice"> Cost Price</label>
+            <label><input type="checkbox" id="showRetailPrice" checked> Retail Price</label>
+            <label><input type="checkbox" id="showDiscountPrice" checked> Price After Discount</label>
         </div>
 
         <div class="toolbar">
-            <button id="selectAllPricesBtn" class="secondary-btn">
-                Select All Prices
-            </button>
-
-            <button id="deselectAllPricesBtn" class="secondary-btn">
-                Deselect All Prices
-            </button>
+            <button id="selectAllPricesBtn" class="secondary-btn">Select All Prices</button>
+            <button id="deselectAllPricesBtn" class="secondary-btn">Deselect All Prices</button>
         </div>
 
         <hr>
 
         <h3>Custom Blank Columns</h3>
-
         <div class="toolbar">
-            <input
-                type="text"
-                id="customColumnName"
-                placeholder="Enter column name"
-            >
-            <button id="addCustomColumnBtn" class="primary-btn">
-                Add Column
-            </button>
+            <input type="text" id="customColumnName" placeholder="Enter column name">
+            <button id="addCustomColumnBtn" class="primary-btn">Add Column</button>
         </div>
-
         <div id="customColumnsList"></div>
 
         <hr>
 
         <h3>STR Mode</h3>
-
         <label class="str-toggle">
             <input type="checkbox" id="strModeCheckbox">
             Enable STR Quantity Column
         </label>
 
         <div id="strModeActions" class="toolbar hidden">
-            <button id="generateStrTxtBtn" class="secondary-btn">
-                Generate STR TXT
-            </button>
+            <button id="generateStrTxtBtn" class="secondary-btn">Generate STR TXT</button>
+            <button id="showStrSummaryBtn" class="primary-btn">Preview STR Value Summary</button>
+        </div>
 
-            <button id="showStrSummaryBtn" class="primary-btn">
-                Preview STR Value Summary
-            </button>
+        <div class="toolbar">
+            <button id="openStrMergeBtn" class="secondary-btn">STR Merge & Clear Manager</button>
         </div>
 
         <hr>
 
         <div class="toolbar">
-            <button id="refreshPreviewBtn" class="primary-btn">
-                Refresh Preview
-            </button>
-
-            <button id="previewFilledBtn" class="secondary-btn">
-                Preview Saved Entries
-            </button>
-
-            <button id="createPdfBtn" class="success-btn">
-                Create Full Sheet PDF
-            </button>
-
-            <button id="printFullSheetBtn" class="success-btn">
-                Print Full Sheet
-            </button>
+            <button id="refreshPreviewBtn" class="primary-btn">Refresh Preview</button>
+            <button id="previewFilledBtn" class="secondary-btn">Preview Saved Entries</button>
+            <button id="createPdfBtn" class="success-btn">Create Full Sheet PDF</button>
+            <button id="printFullSheetBtn" class="success-btn">Print Full Sheet</button>
         </div>
     </section>
 
     <section class="panel" id="fullPreviewSection">
         <h2>5. Full Product Preview</h2>
-        <p class="hint">
-            You can edit custom columns and STR quantities directly in the preview.
-            Changes are saved automatically.
-        </p>
-
+        <p class="hint">You can edit custom columns and STR quantities directly in the preview. Changes are saved automatically.</p>
         <div id="printPagesContainer"></div>
     </section>
 
     <section class="panel hidden" id="filledPreviewSection">
         <h2>6. Saved Entries Preview</h2>
-
         <div class="toolbar">
-            <button id="createFilledPdfBtn" class="success-btn">
-                Create Saved Entries PDF
-            </button>
-
-            <button id="printFilledBtn" class="success-btn">
-                Print Saved Entries
-            </button>
-
-            <button id="backToCustomizationBtn" class="secondary-btn">
-                Back to Customization
-            </button>
+            <button id="createFilledPdfBtn" class="success-btn">Create Saved Entries PDF</button>
+            <button id="printFilledBtn" class="success-btn">Print Saved Entries</button>
+            <button id="backToCustomizationBtn" class="secondary-btn">Back to Customization</button>
         </div>
-
         <div id="filledPagesContainer"></div>
     </section>
 
     <section class="panel hidden" id="strSummarySection">
         <h2>7. STR Value Summary</h2>
-
         <p class="str-summary-note">
             Total STR value is calculated using:
             <strong>STR Quantity × Price After Discount</strong>
@@ -205,12 +146,10 @@
                 <span>Total STR Pieces</span>
                 <strong id="strTotalPieces">0</strong>
             </div>
-
             <div class="str-summary-card">
                 <span>Total STR Value</span>
                 <strong id="strTotalValue">Rs. 0.00</strong>
             </div>
-
             <div class="str-summary-card">
                 <span>Products Included</span>
                 <strong id="strProductCount">0</strong>
@@ -230,13 +169,9 @@
                         <th>Total Value</th>
                     </tr>
                 </thead>
-
                 <tbody id="strSummaryTableBody">
-                    <tr>
-                        <td colspan="5">No STR quantities entered.</td>
-                    </tr>
+                    <tr><td colspan="5">No STR quantities entered.</td></tr>
                 </tbody>
-
                 <tfoot>
                     <tr>
                         <th colspan="2">TOTAL</th>
@@ -249,14 +184,127 @@
         </div>
 
         <div class="toolbar">
-            <button id="refreshStrSummaryBtn" class="primary-btn">
-                Refresh Summary
-            </button>
-
-            <button id="backToCustomizationFromStrBtn" class="secondary-btn">
-                Back to Customization
-            </button>
+            <button id="refreshStrSummaryBtn" class="primary-btn">Refresh Summary</button>
+            <button id="backToCustomizationFromStrBtn" class="secondary-btn">Back to Customization</button>
         </div>
+    </section>
+
+    <section class="panel hidden" id="strMergeSection">
+        <h2>8. STR Merge & Management</h2>
+        <p class="str-summary-note">
+            Select the categories you want to combine. The website reads saved STR quantities
+            separately for Boys, Men and Girls. The merged TXT contains ProductCode,Quantity.
+            If the same barcode appears in more than one category, its quantities are added together.
+        </p>
+
+        <h3>Select Categories</h3>
+        <div class="merge-category-options">
+            <label><input type="checkbox" id="mergeBoysCheckbox"> Boys</label>
+            <label><input type="checkbox" id="mergeMenCheckbox"> Men</label>
+            <label><input type="checkbox" id="mergeGirlsCheckbox"> Girls</label>
+        </div>
+
+        <div class="toolbar">
+            <button type="button" id="selectAllMergeCategoriesBtn" class="secondary-btn">Select All</button>
+            <button type="button" id="selectActiveMergeCategoryBtn" class="secondary-btn">Select Current Category Only</button>
+        </div>
+
+        <div class="str-summary-stats merge-stats">
+            <div class="str-summary-card">
+                <span>Total STR Pieces</span>
+                <strong id="mergedStrTotalPieces">0</strong>
+            </div>
+            <div class="str-summary-card">
+                <span>Product Lines</span>
+                <strong id="mergedStrProductCount">0</strong>
+            </div>
+            <div class="str-summary-card">
+                <span>Unique Barcodes in TXT</span>
+                <strong id="mergedStrBarcodeCount">0</strong>
+            </div>
+        </div>
+
+        <p id="mergedStrMessage" class="message"></p>
+
+        <div class="table-wrapper">
+            <table class="str-summary-table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Barcode</th>
+                        <th>Product Name</th>
+                        <th>STR Quantity</th>
+                    </tr>
+                </thead>
+                <tbody id="mergedStrTableBody">
+                    <tr><td colspan="4">Select categories and preview their saved STR quantities.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="toolbar">
+            <button type="button" id="previewMergedStrBtn" class="primary-btn">Preview Combined STR</button>
+            <button type="button" id="previewMergedValueSummaryBtn" class="primary-btn">Preview Combined STR Value Summary</button>
+            <button type="button" id="downloadMergedStrBtn" class="success-btn">Download Merged STR TXT</button>
+            <button type="button" id="clearSelectedStrBtn" class="danger-btn">Clear STR for Selected Categories</button>
+            <button type="button" id="backFromStrMergeBtn" class="secondary-btn">Back to Product Manager</button>
+        </div>
+
+        <section id="mergedValueSummarySection" class="merged-value-summary hidden">
+            <h3>Combined STR Value Summary</h3>
+            <p class="str-summary-note">
+                Each category's STR quantity is multiplied by that product's latest
+                Price After Discount from its matching CSV file. The total combines all selected categories.
+            </p>
+
+            <div class="str-summary-stats merge-stats">
+                <div class="str-summary-card">
+                    <span>Total STR Pieces</span>
+                    <strong id="mergedValueTotalPieces">0</strong>
+                </div>
+                <div class="str-summary-card">
+                    <span>Combined STR Value</span>
+                    <strong id="mergedValueGrandTotal">Rs. 0.00</strong>
+                </div>
+                <div class="str-summary-card">
+                    <span>Products Valued</span>
+                    <strong id="mergedValueProductCount">0</strong>
+                </div>
+            </div>
+
+            <p id="mergedValueSummaryMessage" class="message"></p>
+
+            <div class="table-wrapper">
+                <table class="str-summary-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Barcode</th>
+                            <th>Product Name</th>
+                            <th>STR Quantity</th>
+                            <th>Price After Discount</th>
+                            <th>Total Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mergedValueSummaryTableBody">
+                        <tr><td colspan="6">Click Preview Combined STR Value Summary.</td></tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="3">TOTAL</th>
+                            <th id="mergedValueTablePieces">0</th>
+                            <th></th>
+                            <th id="mergedValueTableTotal">Rs. 0.00</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="toolbar">
+                <button type="button" id="refreshMergedValueSummaryBtn" class="secondary-btn">Refresh Value Summary</button>
+                <button type="button" id="hideMergedValueSummaryBtn" class="secondary-btn">Back to STR Merge</button>
+            </div>
+        </section>
     </section>
 
 </main>

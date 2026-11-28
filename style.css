@@ -87,6 +87,11 @@ button:hover {
     color: white;
 }
 
+.danger-btn {
+    background: #b91c1c;
+    color: white;
+}
+
 input[type="file"],
 input[type="text"] {
     padding: 10px;
@@ -380,26 +385,32 @@ footer {
     }
 }
 
-
 /* Product category and CSV folder controls */
+
 .category-buttons {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
     margin: 15px 0;
 }
+
 .category-btn {
     min-width: 120px;
     background: #e2e8f0;
     color: #1e293b;
     border: 1px solid #cbd5e1;
 }
+
 .category-btn.active {
     background: #1d4ed8;
     color: #fff;
     border-color: #1d4ed8;
 }
-.folder-toolbar { margin-bottom: 8px; }
+
+.folder-toolbar {
+    margin-bottom: 8px;
+}
+
 .active-category-label {
     display: inline-block;
     background: #eff6ff;
@@ -409,6 +420,73 @@ footer {
     font-weight: bold;
     margin: 5px 0 0;
 }
+
 @media (max-width: 520px) {
-    .category-btn { flex: 1 1 100%; }
+    .category-btn {
+        flex: 1 1 100%;
+    }
+}
+
+/* STR merge and management */
+
+.merge-category-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 14px 0;
+}
+
+.merge-category-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 14px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+.merge-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#mergedStrMessage:empty {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .merge-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Combined STR value summary */
+
+.merged-value-summary {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 2px solid #e2e8f0;
+}
+
+.merged-value-summary .str-summary-table th,
+.merged-value-summary .str-summary-table td {
+    white-space: nowrap;
+}
+
+#mergedValueGrandTotal {
+    color: #166534;
+}
+
+.missing-price-cell {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+@media (max-width: 700px) {
+    .merged-value-summary .str-summary-table th,
+    .merged-value-summary .str-summary-table td {
+        font-size: 12px;
+        padding: 8px;
+    }
 }

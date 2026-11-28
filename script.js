@@ -54,6 +54,35 @@ const strTableTotalPieces = document.getElementById("strTableTotalPieces");
 const strTableTotalValue = document.getElementById("strTableTotalValue");
 const strSummaryMessage = document.getElementById("strSummaryMessage");
 
+const openStrMergeBtn = document.getElementById("openStrMergeBtn");
+const strMergeSection = document.getElementById("strMergeSection");
+const mergeBoysCheckbox = document.getElementById("mergeBoysCheckbox");
+const mergeMenCheckbox = document.getElementById("mergeMenCheckbox");
+const mergeGirlsCheckbox = document.getElementById("mergeGirlsCheckbox");
+const selectAllMergeCategoriesBtn = document.getElementById("selectAllMergeCategoriesBtn");
+const selectActiveMergeCategoryBtn = document.getElementById("selectActiveMergeCategoryBtn");
+const previewMergedStrBtn = document.getElementById("previewMergedStrBtn");
+const downloadMergedStrBtn = document.getElementById("downloadMergedStrBtn");
+const clearSelectedStrBtn = document.getElementById("clearSelectedStrBtn");
+const backFromStrMergeBtn = document.getElementById("backFromStrMergeBtn");
+const mergedStrTotalPieces = document.getElementById("mergedStrTotalPieces");
+const mergedStrProductCount = document.getElementById("mergedStrProductCount");
+const mergedStrBarcodeCount = document.getElementById("mergedStrBarcodeCount");
+const mergedStrMessage = document.getElementById("mergedStrMessage");
+const mergedStrTableBody = document.getElementById("mergedStrTableBody");
+
+const previewMergedValueSummaryBtn = document.getElementById("previewMergedValueSummaryBtn");
+const mergedValueSummarySection = document.getElementById("mergedValueSummarySection");
+const mergedValueTotalPieces = document.getElementById("mergedValueTotalPieces");
+const mergedValueGrandTotal = document.getElementById("mergedValueGrandTotal");
+const mergedValueProductCount = document.getElementById("mergedValueProductCount");
+const mergedValueSummaryMessage = document.getElementById("mergedValueSummaryMessage");
+const mergedValueSummaryTableBody = document.getElementById("mergedValueSummaryTableBody");
+const mergedValueTablePieces = document.getElementById("mergedValueTablePieces");
+const mergedValueTableTotal = document.getElementById("mergedValueTableTotal");
+const refreshMergedValueSummaryBtn = document.getElementById("refreshMergedValueSummaryBtn");
+const hideMergedValueSummaryBtn = document.getElementById("hideMergedValueSummaryBtn");
+
 const LEGACY_CUSTOM_COLUMNS_KEY = "productSheetCustomColumns_v2";
 const LEGACY_CUSTOM_VALUES_KEY = "productSheetCustomValues_v2";
 const DIRECTORY_DB_NAME = "11DegreeProductManagerDB";
@@ -61,11 +90,13 @@ const DIRECTORY_STORE_NAME = "settings";
 const DIRECTORY_HANDLE_KEY = "csvDirectoryHandle";
 const ACTIVE_CATEGORY_KEY = "11DegreeActiveCategory";
 const STR_QUANTITY_KEY = "__strQuantity";
+
 const CATEGORY_FILES = {
     boys: "Boy.CSV",
     men: "Men.CSV",
     girls: "Girl.CSV"
 };
+
 const CATEGORY_LABELS = {
     boys: "Boys",
     men: "Men",
@@ -84,8 +115,12 @@ const PAGE_SIZE = 22;
    Storage
 -------------------------------- */
 
-function categoryStorageKey(type) {
-    return `11Degree_${activeCategory}_${type}_v1`;
+function categoryStorageKey(type, category = activeCategory) {
+    return `11Degree_${category}_${type}_v1`;
+}
+
+function categoryCatalogStorageKey(category) {
+    return `11Degree_${category}_productCatalog_v1`;
 }
 
 function loadStorage() {
@@ -96,22 +131,30 @@ function loadStorage() {
         let storedColumns = localStorage.getItem(columnsKey);
         let storedValues = localStorage.getItem(valuesKey);
 
-        // Keep the user's existing entries: migrate the old single-category
-        // storage into Boys once, without deleting the original backup keys.
         if (activeCategory === "boys" && storedColumns === null) {
             storedColumns = localStorage.getItem(LEGACY_CUSTOM_COLUMNS_KEY);
-            if (storedColumns !== null) localStorage.setItem(columnsKey, storedColumns);
+            if (storedColumns !== null) {
+                localStorage.setItem(columnsKey, storedColumns);
+            }
         }
+
         if (activeCategory === "boys" && storedValues === null) {
             storedValues = localStorage.getItem(LEGACY_CUSTOM_VALUES_KEY);
-            if (storedValues !== null) localStorage.setItem(valuesKey, storedValues);
+            if (storedValues !== null) {
+                localStorage.setItem(valuesKey, storedValues);
+            }
         }
 
         customColumns = JSON.parse(storedColumns || "[]");
         customValues = JSON.parse(storedValues || "{}");
 
         if (!Array.isArray(customColumns)) customColumns = [];
-        if (typeof customValues !== "object" || customValues === null || Array.isArray(customValues)) {
+
+        if (
+            typeof customValues !== "object" ||
+            customValues === null ||
+            Array.isArray(customValues)
+        ) {
             customValues = {};
         }
     } catch (error) {
@@ -124,8 +167,15 @@ function loadStorage() {
 }
 
 function saveStorage() {
-    localStorage.setItem(categoryStorageKey("customColumns"), JSON.stringify(customColumns));
-    localStorage.setItem(categoryStorageKey("customValues"), JSON.stringify(customValues));
+    localStorage.setItem(
+        categoryStorageKey("customColumns"),
+        JSON.stringify(customColumns)
+    );
+
+    localStorage.setItem(
+        categoryStorageKey("customValues"),
+        JSON.stringify(customValues)
+    );
 }
 
 function getProductKey(product) {
@@ -218,6 +268,7 @@ function getBarcodeValue(product) {
 
 csvFile.addEventListener("change", function (event) {
     const file = event.target.files[0];
+
     if (!file) return;
 
     if (!file.name.toLowerCase().endsWith(".csv")) {
@@ -237,17 +288,18 @@ csvFile.addEventListener("change", function (event) {
     });
 });
 
-// The browser cannot silently read arbitrary files beside index.html.
-// The user connects the folder once; the browser remembers the permission/handle.
 function openDirectoryDatabase() {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(DIRECTORY_DB_NAME, 1);
+
         request.onupgradeneeded = () => {
             const db = request.result;
+
             if (!db.objectStoreNames.contains(DIRECTORY_STORE_NAME)) {
                 db.createObjectStore(DIRECTORY_STORE_NAME);
             }
         };
+
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
     });
@@ -255,94 +307,158 @@ function openDirectoryDatabase() {
 
 async function saveDirectoryHandle(handle) {
     const db = await openDirectoryDatabase();
+
     return new Promise((resolve, reject) => {
         const transaction = db.transaction(DIRECTORY_STORE_NAME, "readwrite");
-        transaction.objectStore(DIRECTORY_STORE_NAME).put(handle, DIRECTORY_HANDLE_KEY);
-        transaction.oncomplete = () => { db.close(); resolve(); };
-        transaction.onerror = () => { db.close(); reject(transaction.error); };
+
+        transaction.objectStore(DIRECTORY_STORE_NAME).put(
+            handle,
+            DIRECTORY_HANDLE_KEY
+        );
+
+        transaction.oncomplete = () => {
+            db.close();
+            resolve();
+        };
+
+        transaction.onerror = () => {
+            db.close();
+            reject(transaction.error);
+        };
     });
 }
 
 async function getSavedDirectoryHandle() {
     const db = await openDirectoryDatabase();
+
     return new Promise((resolve, reject) => {
         const transaction = db.transaction(DIRECTORY_STORE_NAME, "readonly");
-        const request = transaction.objectStore(DIRECTORY_STORE_NAME).get(DIRECTORY_HANDLE_KEY);
-        request.onsuccess = () => { const result = request.result || null; db.close(); resolve(result); };
-        request.onerror = () => { db.close(); reject(request.error); };
+
+        const request = transaction
+            .objectStore(DIRECTORY_STORE_NAME)
+            .get(DIRECTORY_HANDLE_KEY);
+
+        request.onsuccess = () => {
+            const result = request.result || null;
+            db.close();
+            resolve(result);
+        };
+
+        request.onerror = () => {
+            db.close();
+            reject(request.error);
+        };
     });
 }
 
 async function ensureDirectoryPermission() {
     if (!csvDirectoryHandle) return false;
-    let permission = await csvDirectoryHandle.queryPermission({ mode: "read" });
+
+    let permission = await csvDirectoryHandle.queryPermission({
+        mode: "read"
+    });
+
     if (permission !== "granted") {
-        permission = await csvDirectoryHandle.requestPermission({ mode: "read" });
+        permission = await csvDirectoryHandle.requestPermission({
+            mode: "read"
+        });
     }
+
     return permission === "granted";
 }
 
 connectFolderBtn.addEventListener("click", async function () {
     if (!window.showDirectoryPicker) {
-        folderStatus.textContent = "Your browser does not support folder access. Use the latest Chrome or Edge and open this website through localhost (for example, VS Code Live Server).";
+        folderStatus.textContent =
+            "Your browser does not support folder access. Use the latest Chrome or Edge and open this website through localhost (for example, VS Code Live Server).";
         return;
     }
 
     try {
-        csvDirectoryHandle = await window.showDirectoryPicker({ mode: "read" });
+        csvDirectoryHandle = await window.showDirectoryPicker({
+            mode: "read"
+        });
+
         await saveDirectoryHandle(csvDirectoryHandle);
-        folderStatus.textContent = `Connected folder: ${csvDirectoryHandle.name}. Reading Boy.CSV, Men.CSV and Girl.CSV from this folder.`;
+
+        folderStatus.textContent =
+            `Connected folder: ${csvDirectoryHandle.name}. Reading Boy.CSV, Men.CSV and Girl.CSV from this folder.`;
+
         await loadLatestCategoryCSV();
     } catch (error) {
         if (error.name !== "AbortError") {
-            folderStatus.textContent = `Could not connect folder: ${error.message}`;
+            folderStatus.textContent =
+                `Could not connect folder: ${error.message}`;
         }
     }
 });
 
 async function findCategoryFileHandle(directoryHandle, expectedName) {
     const expected = expectedName.toLowerCase();
+
     for await (const [name, handle] of directoryHandle.entries()) {
-        if (handle.kind === "file" && name.toLowerCase() === expected) return handle;
+        if (
+            handle.kind === "file" &&
+            name.toLowerCase() === expected
+        ) {
+            return handle;
+        }
     }
+
     return null;
 }
 
 async function loadLatestCategoryCSV() {
     if (!csvDirectoryHandle) {
-        folderStatus.textContent = "Connect the folder containing Boy.CSV, Men.CSV and Girl.CSV first.";
+        folderStatus.textContent =
+            "Connect the folder containing Boy.CSV, Men.CSV and Girl.CSV first.";
         return;
     }
 
     try {
         const permitted = await ensureDirectoryPermission();
+
         if (!permitted) {
-            folderStatus.textContent = "Folder permission was not granted. Click Connect / Change CSV Folder and select the folder again.";
+            folderStatus.textContent =
+                "Folder permission was not granted. Click Connect / Change CSV Folder and select the folder again.";
             return;
         }
 
         const filename = CATEGORY_FILES[activeCategory];
-        const fileHandle = await findCategoryFileHandle(csvDirectoryHandle, filename);
+
+        const fileHandle = await findCategoryFileHandle(
+            csvDirectoryHandle,
+            filename
+        );
+
         if (!fileHandle) {
-            folderStatus.textContent = `${filename} was not found in the connected folder. Check the file name and try Refresh Latest CSV.`;
+            folderStatus.textContent =
+                `${filename} was not found in the connected folder. Check the file name and try Refresh Latest CSV.`;
             return;
         }
 
-        // getFile() reads the current on-disk version, including a file overwritten since the last load.
         const file = await fileHandle.getFile();
+
         Papa.parse(file, {
             header: true,
             skipEmptyLines: true,
             complete: function (results) {
-                importProducts(results.data, `Loaded latest ${filename} (${new Date(file.lastModified).toLocaleString()})`);
-                folderStatus.textContent = `Connected: ${csvDirectoryHandle.name} | Latest ${filename} loaded. Last modified: ${new Date(file.lastModified).toLocaleString()}`;
+                importProducts(
+                    results.data,
+                    `Loaded latest ${filename} (${new Date(file.lastModified).toLocaleString()})`
+                );
+
+                folderStatus.textContent =
+                    `Connected: ${csvDirectoryHandle.name} | Latest ${filename} loaded. Last modified: ${new Date(file.lastModified).toLocaleString()}`;
             },
             error: function () {
-                folderStatus.textContent = `Could not read ${filename}. Make sure it is a valid CSV file.`;
+                folderStatus.textContent =
+                    `Could not read ${filename}. Make sure it is a valid CSV file.`;
             }
         });
     } catch (error) {
-        folderStatus.textContent = `Could not refresh CSV: ${error.message}`;
+        folderStatus.textContent =
+            `Could not refresh CSV: ${error.message}`;
     }
 }
 
@@ -351,86 +467,126 @@ refreshCategoryBtn.addEventListener("click", loadLatestCategoryCSV);
 categoryButtons.forEach(button => {
     button.addEventListener("click", async function () {
         const nextCategory = button.dataset.category;
+
         if (!CATEGORY_FILES[nextCategory]) return;
 
         activeCategory = nextCategory;
         localStorage.setItem(ACTIVE_CATEGORY_KEY, activeCategory);
+
         products = [];
+
         renderProductTable();
         buildFullPreview();
         updateCategoryUI();
         loadStorage();
+
         await loadLatestCategoryCSV();
     });
 });
 
 function updateCategoryUI() {
     categoryButtons.forEach(button => {
-        button.classList.toggle("active", button.dataset.category === activeCategory);
+        button.classList.toggle(
+            "active",
+            button.dataset.category === activeCategory
+        );
     });
-    activeCategoryLabel.textContent = `Current category: ${CATEGORY_LABELS[activeCategory]}`;
+
+    activeCategoryLabel.textContent =
+        `Current category: ${CATEGORY_LABELS[activeCategory]}`;
 }
 
 async function initializeFolderConnection() {
     updateCategoryUI();
     loadStorage();
     renderProductTable();
+
     try {
         csvDirectoryHandle = await getSavedDirectoryHandle();
+
         if (csvDirectoryHandle) {
-            const permission = await csvDirectoryHandle.queryPermission({ mode: "read" });
+            const permission = await csvDirectoryHandle.queryPermission({
+                mode: "read"
+            });
+
             if (permission === "granted") {
-                folderStatus.textContent = `Restored folder connection: ${csvDirectoryHandle.name}. Loading latest ${CATEGORY_FILES[activeCategory]}...`;
+                folderStatus.textContent =
+                    `Restored folder connection: ${csvDirectoryHandle.name}. Loading latest ${CATEGORY_FILES[activeCategory]}...`;
+
                 await loadLatestCategoryCSV();
             } else {
-                folderStatus.textContent = `Folder remembered: ${csvDirectoryHandle.name}. Click Refresh Latest CSV or reconnect if the browser asks for permission.`;
+                folderStatus.textContent =
+                    `Folder remembered: ${csvDirectoryHandle.name}. Click Refresh Latest CSV or reconnect if the browser asks for permission.`;
             }
         }
     } catch (error) {
-        folderStatus.textContent = "Connect your CSV folder to load category files automatically.";
+        folderStatus.textContent =
+            "Connect your CSV folder to load category files automatically.";
     }
 }
 
-function importProducts(rows, sourceMessage = "CSV imported") {
-    products = rows.map(row => {
+function convertCsvRowsToProducts(rows) {
+    return rows.map(row => {
+        const barcode = String(findColumn(row, [
+            "Product Code",
+            "Barcode",
+            "Item Code",
+            "ProductCode",
+            "Code"
+        ]) || "").trim();
+
+        const name = String(findColumn(row, [
+            "Product Name",
+            "Name",
+            "Item Name",
+            "ProductName",
+            "ItemName"
+        ]) || "").trim();
+
+        const costRaw = findColumn(row, [
+            "Cost Price",
+            "CostPrice",
+            "Purchase Price"
+        ]);
+
+        const retailRaw = findColumn(row, [
+            "Retail Price",
+            "Price",
+            "Original Price",
+            "Sale Price"
+        ]);
+
+        const discountRaw = findColumn(row, [
+            "Discount Price",
+            "Price After Discount",
+            "After Discount Price",
+            "DiscountPrice"
+        ]);
+
         return {
-            barcode: String(findColumn(row, [
-                "Product Code",
-                "Barcode",
-                "Item Code",
-                "ProductCode",
-                "Code"
-            ]) || "").trim(),
-
-            name: String(findColumn(row, [
-                "Product Name",
-                "Name",
-                "Item Name",
-                "ProductName",
-                "ItemName"
-            ]) || "").trim(),
-
-            costPrice: getNumber(findColumn(row, [
-                "Cost Price",
-                "CostPrice",
-                "Purchase Price"
-            ])),
-
-            retailPrice: getNumber(findColumn(row, [
-                "Retail Price",
-                "Price",
-                "Original Price",
-                "Sale Price"
-            ])),
-
-            discountPrice: getNumber(findColumn(row, [
-                "Discount Price",
-                "Price After Discount",
-                "After Discount Price",
-                "DiscountPrice"
-            ]))
+            barcode,
+            name,
+            costPrice: getNumber(costRaw),
+            retailPrice: getNumber(retailRaw),
+            discountPrice: getNumber(discountRaw),
+            hasDiscountPrice:
+                String(discountRaw ?? "").trim() !== "" &&
+                Number.isFinite(getNumber(discountRaw))
         };
     }).filter(product => product.barcode || product.name);
+}
+
+function importProducts(rows, sourceMessage = "CSV imported") {
+    products = convertCsvRowsToProducts(rows);
+
+    try {
+        localStorage.setItem(
+            categoryCatalogStorageKey(activeCategory),
+            JSON.stringify(products)
+        );
+    } catch (error) {
+        console.warn("Could not save the product catalogue locally:", error);
+    }
 
     sortByDiscountPrice();
 
@@ -462,7 +618,6 @@ function compareBarcodes(a, b) {
     const barcodeA = getBarcodeValue(a);
     const barcodeB = getBarcodeValue(b);
 
-    // If both barcodes are numeric, compare them as numbers.
     if (/^\d+$/.test(barcodeA) && /^\d+$/.test(barcodeB)) {
         try {
             const numberA = BigInt(barcodeA);
@@ -471,14 +626,12 @@ function compareBarcodes(a, b) {
             if (numberA < numberB) return -1;
             if (numberA > numberB) return 1;
 
-            // Keep leading-zero versions consistently ordered.
             return barcodeA.localeCompare(barcodeB);
         } catch (error) {
-            // Fall back to text comparison if a number is too unusual.
+            // Use the text comparison below if numeric conversion fails.
         }
     }
 
-    // Handles mixed text and numeric barcodes naturally.
     return barcodeA.localeCompare(barcodeB, undefined, {
         numeric: true,
         sensitivity: "base"
@@ -487,7 +640,6 @@ function compareBarcodes(a, b) {
 
 function sortByBarcodeAscending() {
     products.sort(compareBarcodes);
-
     renderProductTable();
     buildFullPreview();
 
@@ -499,7 +651,6 @@ sortBarcodeBtn.addEventListener("click", sortByBarcodeAscending);
 
 sortPriceBtn.addEventListener("click", function () {
     sortByDiscountPrice();
-
     renderProductTable();
     buildFullPreview();
 
@@ -588,9 +739,7 @@ function renderCustomColumns() {
 
         item.innerHTML = `
             <strong>${escapeHTML(column)}</strong>
-            <button type="button" data-index="${index}">
-                Remove
-            </button>
+            <button type="button" data-index="${index}">Remove</button>
         `;
 
         item.querySelector("button").addEventListener("click", function () {
@@ -703,7 +852,6 @@ function getProductCellValue(product, column) {
     if (column.key === "discountPrice") return formatNumber(product.discountPrice);
 
     const values = getProductValues(product);
-
     return values[column.key] ?? "";
 }
 
@@ -718,7 +866,6 @@ function buildFullPreview() {
     }
 
     const columns = getPreviewColumns();
-
     printPagesContainer.innerHTML = "";
 
     for (let start = 0; start < products.length; start += PAGE_SIZE) {
@@ -810,7 +957,6 @@ function createPrintPage(pageProducts, columns, pageNumber, filledOnly) {
 
 function handleCellEdit(event) {
     const input = event.target;
-
     const productKey = input.dataset.productKey;
     const columnKey = input.dataset.columnKey;
 
@@ -821,7 +967,6 @@ function handleCellEdit(event) {
     }
 
     customValues[productKey][columnKey] = input.value;
-
     saveStorage();
 }
 
@@ -844,7 +989,6 @@ function hasEnteredInformation(product) {
 
 function buildFilledPreview() {
     const filledProducts = products.filter(hasEnteredInformation);
-
     filledPagesContainer.innerHTML = "";
 
     if (!filledProducts.length) {
@@ -916,6 +1060,7 @@ generateStrTxtBtn.addEventListener("click", function () {
 
     products.forEach(product => {
         const values = getProductValues(product);
+
         const quantityText = String(
             values[STR_QUANTITY_KEY] ?? ""
         ).trim();
@@ -961,15 +1106,14 @@ generateStrTxtBtn.addEventListener("click", function () {
 
     if (invalidProducts.length) {
         alert(
-            "TXT generated, but these entries were skipped because their " +
-            "quantity or barcode was invalid:\n" +
+            "TXT generated, but these entries were skipped because their quantity or barcode was invalid:\n" +
             invalidProducts.join("\n")
         );
     }
 });
 
 /* -------------------------------
-   STR Value Summary
+   Single-category STR Value Summary
 -------------------------------- */
 
 function buildStrSummary() {
@@ -1022,9 +1166,7 @@ function buildStrSummary() {
 
     if (!rows.length) {
         strSummaryTableBody.innerHTML = `
-            <tr>
-                <td colspan="5">No valid STR quantities entered.</td>
-            </tr>
+            <tr><td colspan="5">No valid STR quantities entered.</td></tr>
         `;
     } else {
         rows.forEach(item => {
@@ -1051,13 +1193,9 @@ function buildStrSummary() {
 
     strTableTotalValue.textContent = formatCurrency(totalValue);
 
-    if (invalidEntries > 0) {
-        strSummaryMessage.textContent =
-            `${invalidEntries} invalid STR entries were excluded. ` +
-            "Check that quantities are positive whole numbers and prices are valid.";
-    } else {
-        strSummaryMessage.textContent = "";
-    }
+    strSummaryMessage.textContent = invalidEntries > 0
+        ? `${invalidEntries} invalid STR entries were excluded. Check that quantities are positive whole numbers and prices are valid.`
+        : "";
 }
 
 showStrSummaryBtn.addEventListener("click", function () {
@@ -1087,6 +1225,665 @@ backToCustomizationFromStrBtn.addEventListener("click", function () {
     strSummarySection.classList.add("hidden");
     customizationSection.classList.remove("hidden");
     fullPreviewSection.classList.remove("hidden");
+});
+
+/* -------------------------------
+   Cross-category STR merge and clearing
+-------------------------------- */
+
+function getMergeCategoryCheckboxes() {
+    return {
+        boys: mergeBoysCheckbox,
+        men: mergeMenCheckbox,
+        girls: mergeGirlsCheckbox
+    };
+}
+
+function getSelectedMergeCategories() {
+    const checkboxes = getMergeCategoryCheckboxes();
+
+    return Object.keys(checkboxes).filter(
+        category => checkboxes[category].checked
+    );
+}
+
+function setMergeCategorySelection(categories) {
+    const selected = new Set(categories);
+    const checkboxes = getMergeCategoryCheckboxes();
+
+    Object.keys(checkboxes).forEach(category => {
+        checkboxes[category].checked = selected.has(category);
+    });
+}
+
+function readCategoryCustomValues(category) {
+    let raw = localStorage.getItem(
+        categoryStorageKey("customValues", category)
+    );
+
+    if (raw === null && category === "boys") {
+        raw = localStorage.getItem(LEGACY_CUSTOM_VALUES_KEY);
+    }
+
+    try {
+        const parsed = JSON.parse(raw || "{}");
+
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? parsed
+            : {};
+    } catch (error) {
+        console.error(
+            `Could not read saved ${CATEGORY_LABELS[category]} STR data:`,
+            error
+        );
+
+        return {};
+    }
+}
+
+function buildMergedStrData() {
+    const categories = getSelectedMergeCategories();
+    const rows = [];
+    let invalidEntries = 0;
+
+    categories.forEach(category => {
+        const savedValues = readCategoryCustomValues(category);
+
+        Object.entries(savedValues).forEach(([productKey, productValues]) => {
+            if (!productValues || typeof productValues !== "object") return;
+
+            const quantityText = String(
+                productValues[STR_QUANTITY_KEY] ?? ""
+            ).trim();
+
+            if (!quantityText) return;
+
+            const quantity = Number(quantityText);
+            const separatorIndex = productKey.indexOf("||");
+
+            const barcode = separatorIndex >= 0
+                ? productKey.slice(0, separatorIndex).trim()
+                : productKey.trim();
+
+            const name = separatorIndex >= 0
+                ? productKey.slice(separatorIndex + 2).trim()
+                : "";
+
+            if (
+                !/^\d+$/.test(quantityText) ||
+                !Number.isSafeInteger(quantity) ||
+                quantity <= 0 ||
+                !barcode
+            ) {
+                invalidEntries++;
+                return;
+            }
+
+            rows.push({
+                category,
+                categoryLabel: CATEGORY_LABELS[category],
+                barcode,
+                name,
+                quantity
+            });
+        });
+    });
+
+    const mergedByBarcode = new Map();
+
+    rows.forEach(row => {
+        const current = mergedByBarcode.get(row.barcode) || 0;
+        mergedByBarcode.set(row.barcode, current + row.quantity);
+    });
+
+    const mergedLines = Array.from(mergedByBarcode.entries()).sort((a, b) =>
+        a[0].localeCompare(
+            b[0],
+            undefined,
+            { numeric: true, sensitivity: "base" }
+        )
+    );
+
+    return {
+        categories,
+        rows,
+        invalidEntries,
+        mergedLines
+    };
+}
+
+/* -------------------------------
+   Get latest product catalogues for combined value summary
+-------------------------------- */
+
+async function parseCsvFileToProducts(file) {
+    return new Promise((resolve, reject) => {
+        Papa.parse(file, {
+            header: true,
+            skipEmptyLines: true,
+            complete: results => {
+                resolve(convertCsvRowsToProducts(results.data));
+            },
+            error: error => reject(error)
+        });
+    });
+}
+
+async function getLatestCategoryCatalog(category) {
+    if (csvDirectoryHandle) {
+        try {
+            const permitted = await ensureDirectoryPermission();
+
+            if (permitted) {
+                const fileHandle = await findCategoryFileHandle(
+                    csvDirectoryHandle,
+                    CATEGORY_FILES[category]
+                );
+
+                if (fileHandle) {
+                    const file = await fileHandle.getFile();
+                    const latestProducts = await parseCsvFileToProducts(file);
+
+                    localStorage.setItem(
+                        categoryCatalogStorageKey(category),
+                        JSON.stringify(latestProducts)
+                    );
+
+                    return {
+                        products: latestProducts,
+                        source: "latest CSV"
+                    };
+                }
+            }
+        } catch (error) {
+            console.warn(
+                `Could not read latest ${CATEGORY_FILES[category]}:`,
+                error
+            );
+        }
+    }
+
+    try {
+        const cached = JSON.parse(
+            localStorage.getItem(categoryCatalogStorageKey(category)) || "[]"
+        );
+
+        if (Array.isArray(cached) && cached.length) {
+            return {
+                products: cached,
+                source: "saved catalogue"
+            };
+        }
+    } catch (error) {
+        console.warn(
+            `Could not read saved ${category} catalogue:`,
+            error
+        );
+    }
+
+    return {
+        products: [],
+        source: "missing"
+    };
+}
+
+/* -------------------------------
+   Combined STR Value Summary
+-------------------------------- */
+
+async function renderMergedValueSummary() {
+    const mergeData = buildMergedStrData();
+
+    mergedValueSummaryTableBody.innerHTML = "";
+
+    if (!mergeData.categories.length) {
+        mergedValueSummaryTableBody.innerHTML =
+            '<tr><td colspan="6">Select at least one category first.</td></tr>';
+
+        mergedValueSummaryMessage.textContent =
+            "Select Boys, Men or Girls before creating the combined value summary.";
+
+        return;
+    }
+
+    if (!mergeData.rows.length) {
+        mergedValueSummaryTableBody.innerHTML =
+            '<tr><td colspan="6">No valid saved STR quantities found in the selected categories.</td></tr>';
+
+        mergedValueTotalPieces.textContent = "0";
+        mergedValueGrandTotal.textContent = formatCurrency(0);
+        mergedValueProductCount.textContent = "0";
+        mergedValueTablePieces.textContent = "0";
+        mergedValueTableTotal.textContent = formatCurrency(0);
+
+        mergedValueSummaryMessage.textContent =
+            "No STR quantities were found for the selected categories.";
+
+        return;
+    }
+
+    const catalogResults = await Promise.all(
+        mergeData.categories.map(async category => ({
+            category,
+            ...(await getLatestCategoryCatalog(category))
+        }))
+    );
+
+    const catalogsByCategory = new Map();
+    const catalogSources = [];
+
+    catalogResults.forEach(result => {
+        const byBarcode = new Map();
+
+        result.products.forEach(product => {
+            const barcode = String(product.barcode ?? "").trim();
+
+            if (barcode && !byBarcode.has(barcode)) {
+                byBarcode.set(barcode, product);
+            }
+        });
+
+        catalogsByCategory.set(result.category, byBarcode);
+        catalogSources.push(
+            `${CATEGORY_LABELS[result.category]}: ${result.source}`
+        );
+    });
+
+    let totalPieces = 0;
+    let totalValue = 0;
+    let valuedProducts = 0;
+    let missingPriceCount = 0;
+
+    const pricedRows = mergeData.rows.map(item => {
+        const catalog = catalogsByCategory.get(item.category);
+        const product = catalog ? catalog.get(item.barcode) : null;
+
+        const hasPrice = product &&
+            product.hasDiscountPrice !== false &&
+            Number.isFinite(Number(product.discountPrice));
+
+        const price = hasPrice ? Number(product.discountPrice) : null;
+        const lineTotal = price === null
+            ? null
+            : item.quantity * price;
+
+        totalPieces += item.quantity;
+
+        if (lineTotal !== null) {
+            totalValue += lineTotal;
+            valuedProducts++;
+        } else {
+            missingPriceCount++;
+        }
+
+        return {
+            ...item,
+            price,
+            lineTotal
+        };
+    }).sort((a, b) => {
+        const categoryCompare =
+            a.categoryLabel.localeCompare(b.categoryLabel);
+
+        if (categoryCompare !== 0) return categoryCompare;
+
+        return a.barcode.localeCompare(
+            b.barcode,
+            undefined,
+            {
+                numeric: true,
+                sensitivity: "base"
+            }
+        );
+    });
+
+    pricedRows.forEach(item => {
+        const row = document.createElement("tr");
+
+        const cells = [
+            item.categoryLabel,
+            item.barcode,
+            item.name,
+            item.quantity.toLocaleString("en-PK"),
+            item.price === null
+                ? "Price not found"
+                : formatCurrency(item.price),
+            item.lineTotal === null
+                ? "Not included"
+                : formatCurrency(item.lineTotal)
+        ];
+
+        cells.forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+
+            if (
+                value === "Price not found" ||
+                value === "Not included"
+            ) {
+                cell.classList.add("missing-price-cell");
+            }
+
+            row.appendChild(cell);
+        });
+
+        mergedValueSummaryTableBody.appendChild(row);
+    });
+
+    mergedValueTotalPieces.textContent =
+        totalPieces.toLocaleString("en-PK");
+
+    mergedValueGrandTotal.textContent =
+        formatCurrency(totalValue);
+
+    mergedValueProductCount.textContent =
+        valuedProducts.toLocaleString("en-PK");
+
+    mergedValueTablePieces.textContent =
+        totalPieces.toLocaleString("en-PK");
+
+    mergedValueTableTotal.textContent =
+        formatCurrency(totalValue);
+
+    let message =
+        `Combined summary includes ${pricedRows.length} STR product entries from ` +
+        `${mergeData.categories.map(category => CATEGORY_LABELS[category]).join(", ")}.`;
+
+    if (missingPriceCount) {
+        message +=
+            ` ${missingPriceCount} product entries did not have a matching barcode or valid Price After Discount and were excluded from the value total.`;
+    }
+
+    if (mergeData.invalidEntries) {
+        message +=
+            ` ${mergeData.invalidEntries} invalid STR quantities were excluded.`;
+    }
+
+    message += ` Price source: ${catalogSources.join("; ")}.`;
+
+    mergedValueSummaryMessage.textContent = message;
+}
+
+/* -------------------------------
+   Merged STR Preview
+-------------------------------- */
+
+function renderMergedStrPreview() {
+    const data = buildMergedStrData();
+
+    const totalPieces = data.rows.reduce(
+        (sum, row) => sum + row.quantity,
+        0
+    );
+
+    mergedStrTableBody.innerHTML = "";
+
+    if (!data.categories.length) {
+        mergedStrTableBody.innerHTML =
+            '<tr><td colspan="4">Select at least one category.</td></tr>';
+    } else if (!data.rows.length) {
+        mergedStrTableBody.innerHTML =
+            '<tr><td colspan="4">No valid saved STR quantities found in the selected categories.</td></tr>';
+    } else {
+        data.rows.sort((a, b) => {
+            const categoryCompare =
+                a.categoryLabel.localeCompare(b.categoryLabel);
+
+            if (categoryCompare !== 0) return categoryCompare;
+
+            return a.barcode.localeCompare(
+                b.barcode,
+                undefined,
+                {
+                    numeric: true,
+                    sensitivity: "base"
+                }
+            );
+        });
+
+        data.rows.forEach(item => {
+            const row = document.createElement("tr");
+
+            [
+                item.categoryLabel,
+                item.barcode,
+                item.name,
+                item.quantity.toLocaleString("en-PK")
+            ].forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            mergedStrTableBody.appendChild(row);
+        });
+    }
+
+    mergedStrTotalPieces.textContent =
+        totalPieces.toLocaleString("en-PK");
+
+    mergedStrProductCount.textContent =
+        data.rows.length.toLocaleString("en-PK");
+
+    mergedStrBarcodeCount.textContent =
+        data.mergedLines.length.toLocaleString("en-PK");
+
+    const selectedNames = data.categories
+        .map(category => CATEGORY_LABELS[category])
+        .join(", ");
+
+    let message = data.categories.length
+        ? `Selected: ${selectedNames}. ${data.rows.length} STR product entries found.`
+        : "Select one or more categories to preview their STR quantities.";
+
+    if (data.invalidEntries) {
+        message += ` ${data.invalidEntries} invalid entries were excluded.`;
+    }
+
+    if (data.rows.length !== data.mergedLines.length) {
+        message +=
+            " Repeated barcodes will be combined by adding their quantities in the downloaded TXT.";
+    }
+
+    mergedStrMessage.textContent = message;
+
+    return data;
+}
+
+/* -------------------------------
+   STR Merge Buttons
+-------------------------------- */
+
+openStrMergeBtn.addEventListener("click", function () {
+    setMergeCategorySelection([activeCategory]);
+
+    customizationSection.classList.add("hidden");
+    fullPreviewSection.classList.add("hidden");
+    filledPreviewSection.classList.add("hidden");
+    strSummarySection.classList.add("hidden");
+    strMergeSection.classList.remove("hidden");
+    mergedValueSummarySection.classList.add("hidden");
+
+    renderMergedStrPreview();
+
+    window.scrollTo(0, 0);
+});
+
+selectAllMergeCategoriesBtn.addEventListener("click", function () {
+    setMergeCategorySelection(["boys", "men", "girls"]);
+    mergedValueSummarySection.classList.add("hidden");
+    renderMergedStrPreview();
+});
+
+selectActiveMergeCategoryBtn.addEventListener("click", function () {
+    setMergeCategorySelection([activeCategory]);
+    mergedValueSummarySection.classList.add("hidden");
+    renderMergedStrPreview();
+});
+
+[
+    mergeBoysCheckbox,
+    mergeMenCheckbox,
+    mergeGirlsCheckbox
+].forEach(checkbox => {
+    checkbox.addEventListener("change", function () {
+        mergedValueSummarySection.classList.add("hidden");
+        renderMergedStrPreview();
+    });
+});
+
+previewMergedStrBtn.addEventListener("click", function () {
+    mergedValueSummarySection.classList.add("hidden");
+    renderMergedStrPreview();
+});
+
+previewMergedValueSummaryBtn.addEventListener("click", async function () {
+    mergedValueSummarySection.classList.remove("hidden");
+
+    mergedValueSummaryMessage.textContent =
+        "Loading the latest category prices and calculating the combined value...";
+
+    await renderMergedValueSummary();
+
+    mergedValueSummarySection.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+});
+
+refreshMergedValueSummaryBtn.addEventListener("click", async function () {
+    mergedValueSummaryMessage.textContent =
+        "Refreshing latest prices and STR totals...";
+
+    await renderMergedValueSummary();
+});
+
+hideMergedValueSummaryBtn.addEventListener("click", function () {
+    mergedValueSummarySection.classList.add("hidden");
+});
+
+/* -------------------------------
+   Download Merged STR TXT
+-------------------------------- */
+
+downloadMergedStrBtn.addEventListener("click", function () {
+    const data = renderMergedStrPreview();
+
+    if (!data.categories.length) {
+        alert("Select at least one category first.");
+        return;
+    }
+
+    if (!data.mergedLines.length) {
+        alert("No valid STR quantities found in the selected categories.");
+        return;
+    }
+
+    const lines = data.mergedLines.map(
+        ([barcode, quantity]) => `${barcode},${quantity}`
+    );
+
+    const blob = new Blob(
+        [lines.join("\n")],
+        { type: "text/plain;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    const categoryPart = data.categories
+        .map(category => CATEGORY_LABELS[category])
+        .join("_");
+
+    link.href = url;
+    link.download =
+        `Merged_STR_${categoryPart.replace(/\s+/g, "_")}.txt`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    mergedStrMessage.textContent =
+        `Merged STR TXT downloaded: ${data.mergedLines.length} unique barcodes and ` +
+        `${data.rows.reduce((sum, row) => sum + row.quantity, 0)} total pieces.`;
+});
+
+/* -------------------------------
+   Clear STR for Selected Categories
+-------------------------------- */
+
+clearSelectedStrBtn.addEventListener("click", function () {
+    const categories = getSelectedMergeCategories();
+
+    if (!categories.length) {
+        alert("Select at least one category to clear.");
+        return;
+    }
+
+    const names = categories
+        .map(category => CATEGORY_LABELS[category])
+        .join(", ");
+
+    const confirmed = confirm(
+        `Are you sure you want to clear ALL saved STR quantities for: ${names}?\n\n` +
+        "Only STR quantities will be cleared. Custom columns and other saved entries will remain. This cannot be undone."
+    );
+
+    if (!confirmed) return;
+
+    let clearedCount = 0;
+
+    categories.forEach(category => {
+        const savedValues = readCategoryCustomValues(category);
+
+        Object.values(savedValues).forEach(productValues => {
+            if (
+                productValues &&
+                typeof productValues === "object" &&
+                Object.prototype.hasOwnProperty.call(
+                    productValues,
+                    STR_QUANTITY_KEY
+                )
+            ) {
+                delete productValues[STR_QUANTITY_KEY];
+                clearedCount++;
+            }
+        });
+
+        localStorage.setItem(
+            categoryStorageKey("customValues", category),
+            JSON.stringify(savedValues)
+        );
+    });
+
+    if (categories.includes(activeCategory)) {
+        customValues = readCategoryCustomValues(activeCategory);
+        buildFullPreview();
+
+        if (!strSummarySection.classList.contains("hidden")) {
+            buildStrSummary();
+        }
+    }
+
+    renderMergedStrPreview();
+
+    if (!mergedValueSummarySection.classList.contains("hidden")) {
+        renderMergedValueSummary();
+    }
+
+    mergedStrMessage.textContent =
+        `Cleared STR quantities from ${clearedCount} saved product entries in: ${names}. Other saved custom-column values were kept.`;
+});
+
+backFromStrMergeBtn.addEventListener("click", function () {
+    strMergeSection.classList.add("hidden");
+    mergedValueSummarySection.classList.add("hidden");
+    customizationSection.classList.remove("hidden");
+    fullPreviewSection.classList.remove("hidden");
+
+    window.scrollTo(0, 0);
 });
 
 /* -------------------------------
@@ -1133,9 +1930,11 @@ window.addEventListener("afterprint", function () {
 -------------------------------- */
 
 async function exportPagesToPDF(container, filename) {
-    if (typeof html2canvas === "undefined" ||
+    if (
+        typeof html2canvas === "undefined" ||
         !window.jspdf ||
-        !window.jspdf.jsPDF) {
+        !window.jspdf.jsPDF
+    ) {
         alert(
             "PDF libraries could not load. Check your internet connection and reload the page."
         );
@@ -1204,4 +2003,3 @@ createFilledPdfBtn.addEventListener("click", async function () {
 -------------------------------- */
 
 initializeFolderConnection();
-
